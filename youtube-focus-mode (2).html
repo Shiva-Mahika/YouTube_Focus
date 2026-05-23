@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow — Study Without Distractions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --surface3: #1e1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f5;
+    --text2: #8888aa;
+    --text3: #555570;
+    --accent: #7c6dfa;
+    --accent2: #a594ff;
+    --accent-glow: rgba(124,109,250,0.25);
+    --green: #4ade80;
+    --green-glow: rgba(74,222,128,0.2);
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --radius-lg: 24px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --shadow-accent: 0 0 40px rgba(124,109,250,0.15);
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  [data-theme="light"] {
+    --bg: #f5f4ff;
+    --surface: #ffffff;
+    --surface2: #f0effe;
+    --surface3: #e8e6fc;
+    --border: rgba(0,0,0,0.07);
+    --border2: rgba(0,0,0,0.12);
+    --text: #0f0f1a;
+    --text2: #555577;
+    --text3: #9999bb;
+    --accent-glow: rgba(124,109,250,0.15);
+    --shadow: 0 8px 32px rgba(0,0,0,0.1);
+    --shadow-accent: 0 0 40px rgba(124,109,250,0.1);
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background var(--transition), color var(--transition);
+  }
+
+  /* ─── NOISE TEXTURE ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 99px; }
+
+  /* ─── TYPOGRAPHY ─── */
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height: 1.2; }
+
+  /* ─── LAYOUT ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+  #page-focus.active { display: flex; flex-direction: column; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 64px;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition);
+  }
+  [data-theme="light"] nav { background: rgba(245,244,255,0.85); }
+  .nav-logo {
+    font-family: var(--font-display); font-weight: 800; font-size: 18px;
+    color: var(--text); text-decoration: none; letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .nav-actions { display: flex; align-items: center; gap: 12px; }
+  .nav-btn {
+    background: none; border: 1px solid var(--border2); color: var(--text2);
+    padding: 6px 16px; border-radius: 99px; cursor: pointer; font-size: 13px;
+    font-family: var(--font-body); transition: all var(--transition);
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--text); }
+  .nav-btn.active-nav { background: var(--accent); border-color: var(--accent); color: white; }
+  .theme-toggle {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--surface2);
+    border: 1px solid var(--border); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 16px;
+    transition: all var(--transition);
+  }
+  .theme-toggle:hover { background: var(--surface3); }
+
+  /* ─── HOME PAGE ─── */
+  #page-home { padding-top: 64px; }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 80px 24px; text-align: center; position: relative; overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,109,250,0.12) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+    animation: pulse-glow 4s ease-in-out infinite alternate;
+  }
+  @keyframes pulse-glow { from { transform: scale(0.9); opacity: 0.6; } to { transform: scale(1.1); opacity: 1; } }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(124,109,250,0.1); border: 1px solid rgba(124,109,250,0.3);
+    color: var(--accent2); padding: 6px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase;
+    margin-bottom: 28px;
+    animation: fade-up 0.6s ease both;
+  }
+  .hero h1 {
+    font-size: clamp(42px, 7vw, 80px); letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 20px;
+    animation: fade-up 0.6s ease 0.1s both;
+  }
+  .hero p {
+    font-size: clamp(16px, 2.5vw, 20px); color: var(--text2); max-width: 520px;
+    margin-bottom: 44px; font-weight: 300; line-height: 1.7;
+    animation: fade-up 0.6s ease 0.2s both;
+  }
+  .hero-cta {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    animation: fade-up 0.6s ease 0.3s both;
+  }
+  .btn-primary {
+    background: var(--accent); color: white; border: none;
+    padding: 14px 32px; border-radius: 99px; font-size: 15px; font-weight: 500;
+    cursor: pointer; font-family: var(--font-body);
+    box-shadow: 0 0 30px rgba(124,109,250,0.35);
+    transition: all var(--transition); display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-2px); box-shadow: 0 0 50px rgba(124,109,250,0.5); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border2);
+    padding: 14px 28px; border-radius: 99px; font-size: 15px; font-weight: 500;
+    cursor: pointer; font-family: var(--font-body); transition: all var(--transition);
+  }
+  .btn-secondary:hover { background: var(--surface3); transform: translateY(-2px); }
+
+  .hero-stats {
+    display: flex; gap: 48px; margin-top: 80px; flex-wrap: wrap; justify-content: center;
+    animation: fade-up 0.6s ease 0.4s both;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-family: var(--font-display); font-size: 32px; font-weight: 800; color: var(--text); }
+  .stat-label { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+  /* Features Section */
+  .features-section { padding: 80px 24px; max-width: 1100px; margin: 0 auto; }
+  .section-tag { font-size: 12px; font-weight: 600; color: var(--accent2); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+  .section-title { font-size: clamp(28px, 4vw, 42px); letter-spacing: -1px; margin-bottom: 16px; }
+  .section-sub { color: var(--text2); font-size: 16px; max-width: 440px; }
+
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 52px; }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 28px; transition: all 0.3s ease; position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: ''; position: absolute; inset: 0; opacity: 0;
+    background: linear-gradient(135deg, var(--accent-glow), transparent);
+    transition: opacity 0.3s ease;
+  }
+  .feature-card:hover { border-color: var(--border2); transform: translateY(-4px); box-shadow: var(--shadow); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon {
+    width: 48px; height: 48px; border-radius: var(--radius-sm);
+    background: var(--surface2); display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 18px; border: 1px solid var(--border);
+  }
+  .feature-card h3 { font-size: 17px; margin-bottom: 8px; font-family: var(--font-display); }
+  .feature-card p { color: var(--text2); font-size: 14px; line-height: 1.6; }
+
+  /* Quotes */
+  .quote-section { padding: 60px 24px; text-align: center; position: relative; }
+  .quote-text {
+    font-family: var(--font-display); font-size: clamp(22px, 3.5vw, 36px);
+    font-weight: 600; max-width: 700px; margin: 0 auto 16px;
+    color: var(--text); letter-spacing: -0.5px; line-height: 1.4;
+  }
+  .quote-author { color: var(--text3); font-size: 14px; }
+
+  @keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── FOCUS PAGE ─── */
+  #page-focus {
+    padding-top: 64px; height: 100vh; background: var(--bg);
+    display: flex; flex-direction: column;
+  }
+  .focus-layout {
+    flex: 1; display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-rows: 1fr;
+    gap: 0; overflow: hidden;
+  }
+
+  /* Video Area */
+  .focus-video-area {
+    display: flex; flex-direction: column;
+    background: #000; position: relative;
+  }
+  .focus-url-bar {
+    padding: 16px 20px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .url-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 16px; border-radius: 99px;
+    font-size: 14px; font-family: var(--font-body); outline: none;
+    transition: border-color var(--transition);
+  }
+  .url-input:focus { border-color: var(--accent); }
+  .url-input::placeholder { color: var(--text3); }
+  .load-btn {
+    background: var(--accent); color: white; border: none;
+    padding: 10px 20px; border-radius: 99px; cursor: pointer;
+    font-size: 14px; font-family: var(--font-body); font-weight: 500;
+    transition: all var(--transition); white-space: nowrap;
+  }
+  .load-btn:hover { background: var(--accent2); }
+
+  .video-wrapper {
+    flex: 1; position: relative; background: #050508;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .video-placeholder {
+    text-align: center; color: var(--text3); padding: 40px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .video-placeholder .big-icon { font-size: 64px; opacity: 0.3; }
+  .video-placeholder h3 { font-family: var(--font-display); font-size: 20px; color: var(--text2); }
+  .video-placeholder p { font-size: 14px; max-width: 320px; }
+  #yt-frame { width: 100%; height: 100%; border: none; }
+
+  /* Focus Sidebar */
+  .focus-sidebar {
+    background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .sidebar-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .tab-btn {
+    flex: 1; padding: 14px 8px; background: none; border: none;
+    color: var(--text3); cursor: pointer; font-size: 13px; font-weight: 500;
+    font-family: var(--font-body); border-bottom: 2px solid transparent;
+    transition: all var(--transition);
+  }
+  .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; padding: 20px; }
+  .tab-panel.active { display: block; }
+  .tab-panel-flex.active { display: flex; flex-direction: column; }
+
+  /* Timer Panel */
+  .timer-display {
+    text-align: center; padding: 28px 20px;
+    background: var(--surface2); border-radius: var(--radius);
+    margin-bottom: 16px; border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .timer-display::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, var(--accent-glow), transparent 70%);
+    pointer-events: none;
+  }
+  .timer-mode {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 10px;
+  }
+  .timer-time {
+    font-family: var(--font-display); font-size: 58px; font-weight: 800;
+    letter-spacing: -2px; color: var(--text); line-height: 1;
+    transition: color 0.3s ease;
+  }
+  .timer-time.break { color: var(--green); }
+  .timer-sub { font-size: 13px; color: var(--text3); margin-top: 8px; }
+  .timer-ring {
+    width: 120px; height: 120px; margin: 0 auto 0;
+    position: relative; display: none;
+  }
+  .timer-btns { display: flex; gap: 8px; justify-content: center; }
+  .t-btn {
+    flex: 1; padding: 10px; background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 13px; font-family: var(--font-body); font-weight: 500;
+    transition: all var(--transition);
+  }
+  .t-btn:hover { background: var(--surface3); }
+  .t-btn.primary-t { background: var(--accent); border-color: var(--accent); color: white; }
+  .t-btn.primary-t:hover { background: var(--accent2); }
+
+  .timer-sessions { margin-top: 16px; }
+  .session-dots { display: flex; gap: 6px; margin-top: 8px; }
+  .session-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border2); transition: all 0.3s; }
+  .session-dot.done { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .timer-label { font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+
+  .timer-progress-ring { margin: 0 auto 20px; position: relative; width: 100px; height: 100px; }
+  .timer-progress-ring svg { transform: rotate(-90deg); }
+  .timer-progress-ring circle { transition: stroke-dashoffset 1s linear; }
+  .timer-progress-ring .time-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; font-family: var(--font-display);
+    font-size: 20px; font-weight: 800; color: var(--text);
+  }
+
+  /* Playlist Panel */
+  .playlist-input-wrap { display: flex; gap: 8px; margin-bottom: 16px; }
+  .small-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; font-family: var(--font-body); outline: none;
+  }
+  .small-input:focus { border-color: var(--accent); }
+  .small-btn {
+    background: var(--accent); color: white; border: none;
+    padding: 9px 14px; border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 13px; font-family: var(--font-body); font-weight: 500;
+    transition: all var(--transition);
+  }
+  .small-btn:hover { background: var(--accent2); }
+
+  .playlist-progress-bar { background: var(--surface2); border-radius: 99px; height: 4px; margin-bottom: 6px; overflow: hidden; }
+  .playlist-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.4s ease; }
+  .playlist-progress-text { font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+
+  .playlist-items { display: flex; flex-direction: column; gap: 8px; }
+  .playlist-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); cursor: pointer; transition: all var(--transition);
+  }
+  .playlist-item:hover { border-color: var(--border2); background: var(--surface3); }
+  .playlist-item.current { border-color: rgba(124,109,250,0.4); background: rgba(124,109,250,0.08); }
+  .playlist-item.done { opacity: 0.5; }
+  .pi-check {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0; transition: all var(--transition);
+    cursor: pointer;
+  }
+  .playlist-item.done .pi-check { background: var(--green); border-color: var(--green); color: white; }
+  .pi-title { flex: 1; font-size: 13px; line-height: 1.4; }
+  .pi-num { font-size: 11px; color: var(--text3); flex-shrink: 0; }
+
+  /* Playlist enhancements */
+  .pl-add-form { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .pl-add-row { display: flex; gap: 8px; }
+  .pl-add-row .small-input { flex: 1; }
+  .pi-body { flex: 1; min-width: 0; }
+  .pi-title { font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+  .pi-url-badge { font-size: 10px; color: var(--accent2); display: flex; align-items: center; gap: 3px; margin-bottom: 5px; }
+  .pi-completion-row { display: flex; align-items: center; gap: 6px; }
+  .pi-pct-label { font-size: 10px; color: var(--text3); min-width: 26px; text-align: right; }
+  .pi-slider { flex: 1; height: 3px; accent-color: var(--accent); cursor: pointer; }
+  .pi-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .pi-action-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px; transition: color var(--transition); }
+  .pi-action-btn:hover { color: var(--text); }
+  .playlist-item { align-items: flex-start; cursor: default; }
+  .playlist-item .pi-check { margin-top: 1px; flex-shrink: 0; }
+
+  /* PDF Notes Panel */
+  .pdf-panel { display: flex; flex-direction: column; height: 100%; gap: 12px; }
+  .pdf-drop-zone {
+    border: 2px dashed var(--border2); border-radius: var(--radius);
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    transition: all var(--transition); background: var(--surface2);
+  }
+  .pdf-drop-zone:hover, .pdf-drop-zone.drag-over { border-color: var(--accent); background: rgba(124,109,250,0.06); }
+  .pdf-drop-icon { font-size: 28px; margin-bottom: 8px; }
+  .pdf-drop-title { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 4px; }
+  .pdf-drop-sub { font-size: 11px; color: var(--text3); }
+  .pdf-toolbar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .pdf-toolbar-btn {
+    background: var(--surface3); border: none; color: var(--text2); cursor: pointer;
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-family: var(--font-body);
+    transition: all var(--transition);
+  }
+  .pdf-toolbar-btn:hover { background: var(--border2); color: var(--text); }
+  .pdf-page-info { font-size: 12px; color: var(--text3); margin: 0 4px; }
+  .pdf-zoom-info { font-size: 11px; color: var(--text3); margin-left: auto; }
+  .pdf-canvas-wrap {
+    flex: 1; overflow-y: auto; overflow-x: auto;
+    background: #1a1a24; border-radius: var(--radius-sm);
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 12px; min-height: 300px;
+  }
+  [data-theme="light"] .pdf-canvas-wrap { background: #ddd; }
+  #pdf-canvas { box-shadow: 0 4px 20px rgba(0,0,0,0.4); max-width: 100%; }
+  .pdf-filename { font-size: 11px; color: var(--accent2); display: flex; align-items: center; gap: 4px; padding: 0 2px; }
+  .pdf-close-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 14px; margin-left: auto; }
+  .pdf-close-btn:hover { color: var(--red); }
+
+  /* Sounds Panel */
+  .sounds-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sound-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 12px; cursor: pointer;
+    text-align: center; transition: all var(--transition);
+  }
+  .sound-card:hover { border-color: var(--border2); background: var(--surface3); }
+  .sound-card.playing { border-color: rgba(124,109,250,0.5); background: rgba(124,109,250,0.08); }
+  .sound-icon { font-size: 24px; margin-bottom: 6px; }
+  .sound-name { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .sound-wave { font-size: 10px; color: var(--accent2); margin-top: 2px; display: none; }
+  .sound-card.playing .sound-wave { display: block; }
+
+  /* ─── DASHBOARD PAGE ─── */
+  #page-dashboard { padding-top: 64px; }
+  .dashboard-wrap { max-width: 1000px; margin: 0 auto; padding: 48px 24px; }
+  .dash-header { margin-bottom: 40px; }
+  .dash-header h1 { font-size: 36px; letter-spacing: -1px; margin-bottom: 6px; }
+  .dash-header p { color: var(--text2); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 36px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; transition: all var(--transition);
+    position: relative; overflow: hidden;
+  }
+  .stat-card::after {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: var(--accent-glow); pointer-events: none;
+  }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .stat-icon { font-size: 24px; margin-bottom: 12px; }
+  .stat-val { font-family: var(--font-display); font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+  .stat-desc { font-size: 13px; color: var(--text3); }
+  .streak-card .stat-val { color: var(--amber); }
+
+  .dash-section-title { font-family: var(--font-display); font-size: 18px; margin-bottom: 16px; }
+  .recent-list { display: flex; flex-direction: column; gap: 10px; }
+  .recent-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; gap: 14px;
+    transition: all var(--transition); cursor: pointer;
+  }
+  .recent-item:hover { border-color: var(--border2); background: var(--surface2); }
+  .recent-thumb {
+    width: 80px; height: 48px; border-radius: 8px; background: var(--surface3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0; overflow: hidden;
+  }
+  .recent-info { flex: 1; }
+  .recent-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .recent-meta { font-size: 12px; color: var(--text3); }
+  .recent-progress-wrap { min-width: 80px; }
+  .recent-prog-bar { height: 3px; background: var(--surface3); border-radius: 99px; overflow: hidden; margin-bottom: 3px; }
+  .recent-prog-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .recent-prog-text { font-size: 11px; color: var(--text3); text-align: right; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text3);
+  }
+  .empty-state .empty-icon { font-size: 48px; opacity: 0.3; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Notification Toast */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--text); padding: 12px 24px; border-radius: 99px;
+    font-size: 14px; font-weight: 500; z-index: 9999;
+    box-shadow: var(--shadow); transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Completion overlay */
+  .session-complete {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+    backdrop-filter: blur(8px);
+  }
+  .session-complete.show { display: flex; }
+  .complete-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius-lg); padding: 48px; text-align: center;
+    max-width: 400px; width: 90%;
+    animation: scale-in 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes scale-in { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .complete-emoji { font-size: 56px; margin-bottom: 16px; }
+  .complete-card h2 { font-size: 26px; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .complete-card p { color: var(--text2); margin-bottom: 28px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .focus-layout { grid-template-columns: 1fr; grid-template-rows: 60vh 1fr; }
+    .focus-sidebar { border-left: none; border-top: 1px solid var(--border); }
+    nav { padding: 0 16px; }
+    .nav-btn:not(.active-nav) { display: none; }
+    .hero-stats { gap: 28px; }
+    .features-grid { grid-template-columns: 1fr; }
+    .sounds-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* Animations */
+  .fade-in { animation: fade-up 0.4s ease both; }
+
+  /* Sound visualizer */
+  @keyframes sound-bar { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(0.4); } }
+  .vbar { display: inline-block; width: 2px; height: 10px; background: var(--accent2); border-radius: 1px; margin: 0 1px; }
+  .vbar:nth-child(1) { animation: sound-bar 0.8s ease-in-out infinite 0s; }
+  .vbar:nth-child(2) { animation: sound-bar 0.8s ease-in-out infinite 0.2s; }
+  .vbar:nth-child(3) { animation: sound-bar 0.8s ease-in-out infinite 0.1s; }
+  .vbar:nth-child(4) { animation: sound-bar 0.8s ease-in-out infinite 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#" onclick="showPage('home')">
+    <span class="logo-dot"></span> FocusFlow
+  </a>
+  <div class="nav-actions">
+    <button class="nav-btn active-nav" id="nav-home" onclick="showPage('home')">Home</button>
+    <button class="nav-btn" id="nav-focus" onclick="showPage('focus')">Focus</button>
+    <button class="nav-btn" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+  </div>
+</nav>
+
+<!-- ════════ HOME PAGE ════════ -->
+<div id="page-home" class="page active">
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-badge">✦ Built for Students</div>
+    <h1>Study Without<br>Distractions</h1>
+    <p>Transform YouTube into a focused learning environment. No recommendations. No shorts. No rabbit holes. Just you and your lecture.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="showPage('focus')">
+        ▶ Start Focus Session
+      </button>
+      <button class="btn-secondary" onclick="showPage('dashboard')">
+        View Dashboard
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num" id="home-sessions">0</div>
+        <div class="stat-label">Sessions Completed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="home-hours">0h</div>
+        <div class="stat-label">Hours Studied</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="home-streak">0🔥</div>
+        <div class="stat-label">Day Streak</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features-section">
+    <div class="section-tag">Why FocusFlow</div>
+    <h2 class="section-title">Everything you need.<br>Nothing you don't.</h2>
+    <p class="section-sub">Designed to remove every obstacle between you and deep work.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🚫</div>
+        <h3>Distraction Blocker</h3>
+        <p>Removes recommendations, shorts, comments, and sidebar. YouTube becomes a clean video player.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🍅</div>
+        <h3>Pomodoro Timer</h3>
+        <p>Built-in 25/5 focus cycles with session tracking. Stay in the zone with proven time management.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📋</div>
+        <h3>Playlist Progress</h3>
+        <p>Track your lecture progress. Mark videos complete. Pick up exactly where you left off.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎵</div>
+        <h3>Ambient Sounds</h3>
+        <p>Rain, café, forest, and lo-fi sounds to set the mood for deep concentration.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Study Dashboard</h3>
+        <p>Track sessions, hours, streaks, and recently watched content in a beautiful overview.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote-section">
+    <div class="quote-text" id="rotating-quote">"The secret of getting ahead is getting started."</div>
+    <div class="quote-author" id="quote-author">— Mark Twain</div>
+  </section>
+</div>
+
+<!-- ════════ FOCUS PAGE ════════ -->
+<div id="page-focus" class="page">
+  <div class="focus-layout">
+    <!-- Video Area -->
+    <div class="focus-video-area">
+      <div class="focus-url-bar">
+        <input type="text" class="url-input" id="yt-url" placeholder="Paste YouTube video or playlist URL…" onkeydown="if(event.key==='Enter')loadVideo()">
+        <button class="load-btn" onclick="loadVideo()">▶ Load Video</button>
+      </div>
+      <div class="video-wrapper" id="video-wrapper">
+        <div class="video-placeholder" id="video-placeholder">
+          <div class="big-icon">🎓</div>
+          <h3>Paste a YouTube URL above</h3>
+          <p>Your video will open here in distraction-free mode — no recommendations, no comments, no distractions.</p>
+        </div>
+        <iframe id="yt-frame" style="display:none" allowfullscreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="focus-sidebar">
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" onclick="switchTab('timer')">⏱ Timer</button>
+        <button class="tab-btn" onclick="switchTab('playlist')">📋 List</button>
+        <button class="tab-btn" onclick="switchTab('sounds')">🎵 Sounds</button>
+        <button class="tab-btn" onclick="switchTab('notes')">📄 Notes</button>
+      </div>
+
+      <!-- TIMER TAB -->
+      <div class="tab-panel active" id="tab-timer">
+        <div class="timer-display">
+          <div class="timer-mode" id="timer-mode-label">FOCUS SESSION</div>
+          <div class="timer-progress-ring">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6"/>
+              <circle id="timer-ring-circle" cx="50" cy="50" r="44" fill="none" stroke="#7c6dfa" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0"/>
+            </svg>
+            <div class="time-overlay" id="timer-overlay">25:00</div>
+          </div>
+          <div class="timer-sub" id="timer-sub">Stay focused. You've got this.</div>
+        </div>
+        <div class="timer-btns">
+          <button class="t-btn primary-t" id="timer-start-btn" onclick="toggleTimer()">▶ Start</button>
+          <button class="t-btn" onclick="resetTimer()">↺ Reset</button>
+        </div>
+        <div class="timer-sessions" style="margin-top:16px">
+          <div class="timer-label">Today's sessions</div>
+          <div class="session-dots" id="session-dots">
+            <div class="session-dot"></div>
+            <div class="session-dot"></div>
+            <div class="session-dot"></div>
+            <div class="session-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYLIST TAB -->
+      <div class="tab-panel" id="tab-playlist">
+        <!-- Add form -->
+        <div class="pl-add-form">
+          <div class="pl-add-row">
+            <input type="text" class="small-input" id="pl-title" placeholder="Topic / video title…">
+          </div>
+          <div class="pl-add-row">
+            <input type="text" class="small-input" id="pl-url" placeholder="YouTube URL (optional)">
+            <button class="small-btn" onclick="addPlaylistItem()">＋ Add</button>
+          </div>
+        </div>
+        <!-- Overall progress -->
+        <div class="playlist-progress-bar"><div class="playlist-progress-fill" id="pl-progress-fill" style="width:0%"></div></div>
+        <div class="playlist-progress-text" id="pl-progress-text">0 of 0 completed</div>
+        <!-- Items -->
+        <div class="playlist-items" id="playlist-items">
+          <div class="empty-state" style="padding:30px 10px">
+            <div class="empty-icon">📋</div>
+            <p>Add topics or videos to track your progress</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOUNDS TAB -->
+      <div class="tab-panel" id="tab-sounds">
+        <div style="font-size:13px;color:var(--text3);margin-bottom:14px">Ambient sounds for deep focus</div>
+        <div class="sounds-grid" id="sounds-grid">
+          <div class="sound-card" onclick="toggleSound(this,'rain')"><div class="sound-icon">🌧️</div><div class="sound-name">Rain</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+          <div class="sound-card" onclick="toggleSound(this,'cafe')"><div class="sound-icon">☕</div><div class="sound-name">Café</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+          <div class="sound-card" onclick="toggleSound(this,'forest')"><div class="sound-icon">🌲</div><div class="sound-name">Forest</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+          <div class="sound-card" onclick="toggleSound(this,'ocean')"><div class="sound-icon">🌊</div><div class="sound-name">Ocean</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+          <div class="sound-card" onclick="toggleSound(this,'fire')"><div class="sound-icon">🔥</div><div class="sound-name">Fireplace</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+          <div class="sound-card" onclick="toggleSound(this,'lofi')"><div class="sound-icon">🎵</div><div class="sound-name">Lo-fi</div><div class="sound-wave"><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span><span class="vbar"></span></div></div>
+        </div>
+        <div style="margin-top:20px">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Volume</div>
+          <input type="range" id="sound-volume" min="0" max="100" value="40" style="width:100%;accent-color:var(--accent)">
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:var(--text3);line-height:1.6">Sounds use Web Audio API — no external files needed.</div>
+      </div>
+
+      <!-- NOTES TAB (PDF Viewer) -->
+      <div class="tab-panel tab-panel-flex" id="tab-notes" style="padding:16px;height:calc(100vh - 130px);overflow:hidden;">
+        <div class="pdf-panel" id="pdf-panel">
+          <div class="pdf-drop-zone" id="pdf-drop-zone"
+            onclick="document.getElementById('pdf-file-input').click()"
+            ondragover="event.preventDefault();this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handlePdfDrop(event)">
+            <div class="pdf-drop-icon">📄</div>
+            <div class="pdf-drop-title">Open PDF Notes</div>
+            <div class="pdf-drop-sub">Click to browse or drag & drop a PDF file</div>
+          </div>
+          <input type="file" id="pdf-file-input" accept=".pdf" style="display:none" onchange="handlePdfFile(this.files[0])">
+          <div id="pdf-viewer" style="display:none;flex-direction:column;gap:10px;flex:1;overflow:hidden;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="pdf-filename" id="pdf-filename">📄 <span id="pdf-fname"></span></div>
+              <button class="pdf-close-btn" onclick="closePdf()" title="Close PDF">✕</button>
+            </div>
+            <div class="pdf-toolbar">
+              <button class="pdf-toolbar-btn" onclick="pdfPrevPage()">◀</button>
+              <span class="pdf-page-info" id="pdf-page-info">1 / 1</span>
+              <button class="pdf-toolbar-btn" onclick="pdfNextPage()">▶</button>
+              <button class="pdf-toolbar-btn" onclick="pdfZoomOut()">－</button>
+              <span class="pdf-zoom-info" id="pdf-zoom-info">100%</span>
+              <button class="pdf-toolbar-btn" onclick="pdfZoomIn()">＋</button>
+            </div>
+            <div class="pdf-canvas-wrap">
+              <canvas id="pdf-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /focus-sidebar -->
+  </div><!-- /focus-layout -->
+</div><!-- /page-focus -->
+
+<!-- ════════ DASHBOARD PAGE ════════ -->
+<div id="page-dashboard" class="page">
+  <div class="dashboard-wrap">
+    <div class="dash-header">
+      <h1>Your Study Dashboard</h1>
+      <p>Track your progress and stay consistent.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🍅</div>
+        <div class="stat-val" id="dash-sessions">0</div>
+        <div class="stat-desc">Total Sessions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏱️</div>
+        <div class="stat-val" id="dash-hours">0h 0m</div>
+        <div class="stat-desc">Hours Studied</div>
+      </div>
+      <div class="stat-card streak-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-val" id="dash-streak">0</div>
+        <div class="stat-desc">Day Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div class="stat-val" id="dash-videos">0</div>
+        <div class="stat-desc">Videos Completed</div>
+      </div>
+    </div>
+    <div style="margin-top:36px">
+      <div class="dash-section-title">Recent Activity</div>
+      <div class="recent-list" id="recent-list">
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <p>Complete your first focus session to see it here!</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:36px">
+      <div class="dash-section-title">Today's Motivation</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:var(--accent-glow)"></div>
+        <div style="font-size:20px;font-family:var(--font-display);font-weight:600;letter-spacing:-0.3px;margin-bottom:8px" id="dash-quote">"Loading…"</div>
+        <div style="font-size:13px;color:var(--text3)" id="dash-quote-author"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Session Complete Modal -->
+<div class="session-complete" id="session-complete">
+  <div class="complete-card">
+    <div class="complete-emoji" id="complete-emoji">🎉</div>
+    <h2 id="complete-title">Session Complete!</h2>
+    <p id="complete-msg">Great work! Take a 5-minute break, then keep going.</p>
+    <button class="btn-primary" style="width:100%;justify-content:center" onclick="closeComplete()">Continue →</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+const state = {
+  sessions: parseInt(localStorage.getItem('ff_sessions') || '0'),
+  minutes: parseInt(localStorage.getItem('ff_minutes') || '0'),
+  streak: parseInt(localStorage.getItem('ff_streak') || '0'),
+  lastStudy: localStorage.getItem('ff_last') || '',
+  videosCompleted: parseInt(localStorage.getItem('ff_videos') || '0'),
+  playlist: JSON.parse(localStorage.getItem('ff_playlist') || '[]'),
+  history: JSON.parse(localStorage.getItem('ff_history') || '[]'),
+};
+
+function saveState() {
+  localStorage.setItem('ff_sessions', state.sessions);
+  localStorage.setItem('ff_minutes', state.minutes);
+  localStorage.setItem('ff_streak', state.streak);
+  localStorage.setItem('ff_last', state.lastStudy);
+  localStorage.setItem('ff_videos', state.videosCompleted);
+  localStorage.setItem('ff_playlist', JSON.stringify(state.playlist));
+  localStorage.setItem('ff_history', JSON.stringify(state.history));
+}
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name)?.classList.add('active-nav');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'home') updateHomeStats();
+}
+
+// ═══════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.querySelector('.theme-toggle').textContent = isDark ? '🌙' : '☀️';
+}
+
+// ═══════════════════════════════════════════
+//  VIDEO LOADER
+// ═══════════════════════════════════════════
+function extractVideoId(url) {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+    /youtube\.com\/shorts\/([^&\n?#]+)/
+  ];
+  for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }
+  return null;
+}
+
+function extractPlaylistId(url) {
+  const m = url.match(/[?&]list=([^&]+)/);
+  return m ? m[1] : null;
+}
+
+function loadVideo() {
+  const urlEl = document.getElementById('yt-url');
+  const url = urlEl.value.trim();
+  if (!url) { showToast('Please paste a YouTube URL first'); return; }
+
+  const videoId = extractVideoId(url);
+  const playlistId = extractPlaylistId(url);
+
+  if (!videoId && !playlistId) { showToast('Invalid YouTube URL'); return; }
+
+  let embedUrl = '';
+  if (videoId) {
+    embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&fs=1&controls=1&disablekb=0&iv_load_policy=3&cc_load_policy=0`;
+    if (playlistId) embedUrl += `&list=${playlistId}`;
+  } else if (playlistId) {
+    embedUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&rel=0&modestbranding=1`;
+  }
+
+  const frame = document.getElementById('yt-frame');
+  const placeholder = document.getElementById('video-placeholder');
+  frame.src = embedUrl;
+  frame.style.display = 'block';
+  placeholder.style.display = 'none';
+
+  // Track in history
+  const entry = { url, videoId, playlistId, ts: Date.now(), title: `Video ${videoId || 'Playlist'}` };
+  state.history = [entry, ...state.history.filter(h => h.url !== url)].slice(0, 10);
+  saveState();
+  showToast('Loaded in distraction-free mode ✓');
+}
+
+// ═══════════════════════════════════════════
+//  TAB SWITCHER
+// ═══════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const tabMap = { timer: 0, playlist: 1, sounds: 2, notes: 3 };
+  tabBtns[tabMap[name]]?.classList.add('active');
+  document.getElementById('tab-' + name)?.classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+//  POMODORO TIMER
+// ═══════════════════════════════════════════
+let timerInterval = null;
+let timerRunning = false;
+let isFocusMode = true;
+let focusDuration = 25 * 60;
+let breakDuration = 5 * 60;
+let timeLeft = focusDuration;
+let totalTime = focusDuration;
+let todaySessions = 0;
+const FULL_DASH = 276.46;
+
+function updateTimerUI() {
+  const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const secs = String(timeLeft % 60).padStart(2, '0');
+  const display = `${mins}:${secs}`;
+  document.getElementById('timer-overlay').textContent = display;
+  const pct = timeLeft / totalTime;
+  const offset = FULL_DASH * (1 - pct);
+  const circle = document.getElementById('timer-ring-circle');
+  circle.style.strokeDashoffset = offset;
+  circle.style.stroke = isFocusMode ? '#7c6dfa' : '#4ade80';
+  document.getElementById('timer-mode-label').textContent = isFocusMode ? 'FOCUS SESSION' : 'BREAK TIME';
+  document.getElementById('timer-sub').textContent = isFocusMode
+    ? (timerRunning ? 'Stay focused. You\'ve got this.' : 'Ready when you are.')
+    : '☕ Rest your eyes. Stretch.';
+  const overlay = document.getElementById('timer-overlay');
+  overlay.style.color = isFocusMode ? '' : 'var(--green)';
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('timer-start-btn');
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    btn.textContent = '▶ Resume';
+  } else {
+    timerRunning = true;
+    btn.textContent = '⏸ Pause';
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerUI();
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        onTimerComplete();
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  isFocusMode = true;
+  timeLeft = focusDuration;
+  totalTime = focusDuration;
+  document.getElementById('timer-start-btn').textContent = '▶ Start';
+  updateTimerUI();
+}
+
+function onTimerComplete() {
+  if (isFocusMode) {
+    state.sessions++;
+    state.minutes += 25;
+    todaySessions = Math.min(todaySessions + 1, 4);
+    updateSessionDots();
+    updateStreak();
+    saveState();
+    showComplete('🎉', 'Focus Session Complete!', 'Excellent! You stayed focused for 25 minutes. Take a well-deserved 5-minute break.');
+    isFocusMode = false;
+    timeLeft = breakDuration;
+    totalTime = breakDuration;
+  } else {
+    showComplete('⚡', 'Break Over!', 'Ready for another power session? Let\'s go!');
+    isFocusMode = true;
+    timeLeft = focusDuration;
+    totalTime = focusDuration;
+  }
+  document.getElementById('timer-start-btn').textContent = '▶ Start';
+  updateTimerUI();
+}
+
+function updateSessionDots() {
+  const dots = document.querySelectorAll('.session-dot');
+  dots.forEach((d, i) => d.classList.toggle('done', i < todaySessions));
+}
+
+function updateStreak() {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (state.lastStudy === today) return;
+  if (state.lastStudy === yesterday) state.streak++;
+  else state.streak = 1;
+  state.lastStudy = today;
+  saveState();
+}
+
+// ═══════════════════════════════════════════
+//  PLAYLIST
+// ═══════════════════════════════════════════
+function addPlaylistItem() {
+  const titleEl = document.getElementById('pl-title');
+  const urlEl   = document.getElementById('pl-url');
+  const title   = titleEl.value.trim();
+  const url     = urlEl.value.trim();
+  if (!title) { showToast('Enter a topic or video title'); return; }
+  const videoId = url ? extractVideoId(url) : null;
+  state.playlist.push({ title, url: url || null, videoId: videoId || null, pct: 0, done: false, id: Date.now() });
+  saveState();
+  titleEl.value = ''; urlEl.value = '';
+  renderPlaylist();
+}
+
+function removePlaylistItem(id) {
+  state.playlist = state.playlist.filter(i => i.id !== id);
+  saveState(); renderPlaylist();
+}
+
+function setPlaylistPct(id, val) {
+  const item = state.playlist.find(i => i.id === id);
+  if (!item) return;
+  const wasComplete = item.done;
+  item.pct = parseInt(val);
+  item.done = item.pct >= 100;
+  if (item.done && !wasComplete) { state.videosCompleted++; saveState(); }
+  else if (!item.done && wasComplete) { state.videosCompleted = Math.max(0, state.videosCompleted - 1); saveState(); }
+  saveState(); renderPlaylist();
+}
+
+function togglePlaylistItem(id) {
+  const item = state.playlist.find(i => i.id === id);
+  if (!item) return;
+  if (!item.done) { item.pct = 100; state.videosCompleted++; }
+  else { item.pct = 0; state.videosCompleted = Math.max(0, state.videosCompleted - 1); }
+  item.done = !item.done;
+  saveState(); renderPlaylist();
+}
+
+function loadPlaylistItem(id) {
+  const item = state.playlist.find(i => i.id === id);
+  if (!item || !item.url) return;
+  document.getElementById('yt-url').value = item.url;
+  loadVideo();
+  showToast('Loading: ' + item.title);
+}
+
+function renderPlaylist() {
+  const container = document.getElementById('playlist-items');
+  const fill = document.getElementById('pl-progress-fill');
+  const text = document.getElementById('pl-progress-text');
+  if (!state.playlist.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">📋</div><p>Add topics or videos to track your progress</p></div>`;
+    fill.style.width = '0%'; text.textContent = '0 of 0 completed'; return;
+  }
+  const totalPct = state.playlist.reduce((s, i) => s + (i.pct || 0), 0);
+  const avgPct = Math.round(totalPct / state.playlist.length);
+  const done = state.playlist.filter(i => i.done).length;
+  fill.style.width = avgPct + '%';
+  text.textContent = `${done} of ${state.playlist.length} done · ${avgPct}% overall`;
+
+  container.innerHTML = state.playlist.map((item) => {
+    const pct = item.pct || 0;
+    const pctColor = pct < 33 ? 'var(--red)' : pct < 70 ? 'var(--amber)' : 'var(--green)';
+    return `
+    <div class="playlist-item ${item.done ? 'done' : ''}" style="flex-direction:column;gap:6px;">
+      <div style="display:flex;align-items:center;gap:8px;width:100%;">
+        <div class="pi-check" onclick="togglePlaylistItem(${item.id})" style="${item.done ? 'background:var(--green);border-color:var(--green);color:white' : ''}">${item.done ? '✓' : ''}</div>
+        <div class="pi-body">
+          <div class="pi-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+          ${item.url ? `<div class="pi-url-badge" onclick="loadPlaylistItem(${item.id})" style="cursor:pointer;" title="Click to load video">▶ ${escapeHtml(item.url.length > 30 ? item.url.slice(0,30)+'…' : item.url)}</div>` : ''}
+        </div>
+        <button class="pi-action-btn" onclick="removePlaylistItem(${item.id})" title="Remove">✕</button>
+      </div>
+      <div class="pi-completion-row">
+        <span style="font-size:10px;color:var(--text3);min-width:60px;">Completion</span>
+        <input type="range" class="pi-slider" min="0" max="100" value="${pct}"
+          oninput="this.nextElementSibling.textContent=this.value+'%';document.getElementById('pi-bar-${item.id}').style.width=this.value+'%';document.getElementById('pi-bar-${item.id}').style.background='${pctColor}'"
+          onchange="setPlaylistPct(${item.id},this.value)">
+        <span class="pi-pct-label" style="color:${pctColor}">${pct}%</span>
+      </div>
+      <div style="height:3px;background:var(--surface3);border-radius:99px;overflow:hidden;margin-top:2px;">
+        <div id="pi-bar-${item.id}" style="height:100%;width:${pct}%;background:${pctColor};border-radius:99px;transition:width 0.2s;"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(t) {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════
+//  PDF VIEWER
+// ═══════════════════════════════════════════
+let pdfDoc = null, pdfPage = 1, pdfZoom = 1.2, pdfRendering = false;
+
+function handlePdfDrop(e) {
+  e.preventDefault();
+  document.getElementById('pdf-drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') handlePdfFile(file);
+  else showToast('Please drop a PDF file');
+}
+
+function handlePdfFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      if (!window.pdfjsLib) {
+        showToast('Loading PDF engine…');
+        await loadPdfJs();
+      }
+      const typedArray = new Uint8Array(e.target.result);
+      pdfDoc = await pdfjsLib.getDocument({ data: typedArray }).promise;
+      pdfPage = 1; pdfZoom = 1.2;
+      document.getElementById('pdf-fname').textContent = file.name;
+      document.getElementById('pdf-drop-zone').style.display = 'none';
+      const viewer = document.getElementById('pdf-viewer');
+      viewer.style.display = 'flex';
+      renderPdfPage();
+      showToast('PDF loaded: ' + file.name);
+    } catch(err) { showToast('Could not load PDF — try another file'); console.error(err); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function loadPdfJs() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onload = () => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve();
+    };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+async function renderPdfPage() {
+  if (!pdfDoc || pdfRendering) return;
+  pdfRendering = true;
+  const page = await pdfDoc.getPage(pdfPage);
+  const viewport = page.getViewport({ scale: pdfZoom });
+  const canvas = document.getElementById('pdf-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  pdfRendering = false;
+  document.getElementById('pdf-page-info').textContent = `${pdfPage} / ${pdfDoc.numPages}`;
+  document.getElementById('pdf-zoom-info').textContent = Math.round(pdfZoom * 100) + '%';
+}
+
+function pdfPrevPage() { if (pdfDoc && pdfPage > 1) { pdfPage--; renderPdfPage(); } }
+function pdfNextPage() { if (pdfDoc && pdfPage < pdfDoc.numPages) { pdfPage++; renderPdfPage(); } }
+function pdfZoomIn() { if (pdfDoc && pdfZoom < 3) { pdfZoom = Math.min(3, pdfZoom + 0.2); renderPdfPage(); } }
+function pdfZoomOut() { if (pdfDoc && pdfZoom > 0.4) { pdfZoom = Math.max(0.4, pdfZoom - 0.2); renderPdfPage(); } }
+
+function closePdf() {
+  pdfDoc = null;
+  document.getElementById('pdf-viewer').style.display = 'none';
+  document.getElementById('pdf-drop-zone').style.display = '';
+  document.getElementById('pdf-file-input').value = '';
+  const canvas = document.getElementById('pdf-canvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// ═══════════════════════════════════════════
+//  AMBIENT SOUNDS (Web Audio API)
+// ═══════════════════════════════════════════
+let audioCtx = null;
+const activeSounds = {};
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function createNoise(type) {
+  const ctx = getAudioCtx();
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  if (type === 'white') {
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  } else if (type === 'brown') {
+    let last = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (last + 0.02 * white) / 1.02;
+      last = data[i];
+      data[i] *= 3.5;
+    }
+  } else { // pink
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0=0.99886*b0+white*0.0555179; b1=0.99332*b1+white*0.0750759;
+      b2=0.96900*b2+white*0.1538520; b3=0.86650*b3+white*0.3104856;
+      b4=0.55000*b4+white*0.5329522; b5=-0.7616*b5-white*0.0168980;
+      data[i]=(b0+b1+b2+b3+b4+b5+b6+white*0.5362)/7; b6=white*0.115926;
+    }
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  return source;
+}
+
+function createRain() {
+  const ctx = getAudioCtx();
+  const src = createNoise('pink');
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = 400; filter.Q.value = 0.5;
+  src.connect(filter);
+  return { src, nodes: [filter] };
+}
+
+function createCafe() {
+  const ctx = getAudioCtx();
+  const src = createNoise('brown');
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = 800;
+  src.connect(filter);
+  return { src, nodes: [filter] };
+}
+
+function createForest() {
+  const ctx = getAudioCtx();
+  const src = createNoise('pink');
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'highpass'; filter.frequency.value = 200;
+  src.connect(filter);
+  return { src, nodes: [filter] };
+}
+
+function createOcean() {
+  const ctx = getAudioCtx();
+  const src = createNoise('brown');
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = 300;
+  src.connect(filter);
+  return { src, nodes: [filter] };
+}
+
+function createFire() {
+  const ctx = getAudioCtx();
+  const src = createNoise('brown');
+  const gain = ctx.createGain(); gain.gain.value = 1.2;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = 200; filter.Q.value = 1;
+  src.connect(filter); filter.connect(gain);
+  return { src, nodes: [filter, gain] };
+}
+
+function createLofi() {
+  const ctx = getAudioCtx();
+  const src = createNoise('pink');
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = 1000; filter.Q.value = 2;
+  src.connect(filter);
+  return { src, nodes: [filter] };
+}
+
+const soundBuilders = { rain: createRain, cafe: createCafe, forest: createForest, ocean: createOcean, fire: createFire, lofi: createLofi };
+
+function toggleSound(card, type) {
+  const vol = parseInt(document.getElementById('sound-volume').value) / 100 * 0.3;
+  if (activeSounds[type]) {
+    try { activeSounds[type].gainNode.gain.setTargetAtTime(0, getAudioCtx().currentTime, 0.1); }
+    catch(e){}
+    setTimeout(() => { try { activeSounds[type].src.stop(); } catch(e){} }, 300);
+    delete activeSounds[type];
+    card.classList.remove('playing');
+  } else {
+    try {
+      const ctx = getAudioCtx();
+      const builder = soundBuilders[type];
+      if (!builder) return;
+      const { src, nodes } = builder();
+      const gainNode = ctx.createGain(); gainNode.gain.value = 0;
+      const lastNode = nodes[nodes.length - 1];
+      lastNode.connect(gainNode); gainNode.connect(ctx.destination);
+      src.start();
+      gainNode.gain.setTargetAtTime(vol, ctx.currentTime, 0.3);
+      activeSounds[type] = { src, gainNode };
+      card.classList.add('playing');
+    } catch(e) { showToast('Sound unavailable in this browser'); }
+  }
+}
+
+document.getElementById('sound-volume').addEventListener('input', function() {
+  const vol = parseInt(this.value) / 100 * 0.3;
+  Object.values(activeSounds).forEach(s => {
+    try { s.gainNode.gain.setTargetAtTime(vol, getAudioCtx().currentTime, 0.1); } catch(e){}
+  });
+});
+
+// ═══════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════
+function renderDashboard() {
+  document.getElementById('dash-sessions').textContent = state.sessions;
+  const h = Math.floor(state.minutes / 60), m = state.minutes % 60;
+  document.getElementById('dash-hours').textContent = `${h}h ${m}m`;
+  document.getElementById('dash-streak').textContent = state.streak;
+  document.getElementById('dash-videos').textContent = state.videosCompleted;
+
+  const q = getRandomQuote();
+  document.getElementById('dash-quote').textContent = `"${q.text}"`;
+  document.getElementById('dash-quote-author').textContent = `— ${q.author}`;
+
+  const recentEl = document.getElementById('recent-list');
+  if (!state.history.length) {
+    recentEl.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div><p>Complete your first focus session to see it here!</p></div>`;
+    return;
+  }
+  recentEl.innerHTML = state.history.slice(0, 5).map(h => {
+    const date = new Date(h.ts);
+    const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const id = h.videoId;
+    const thumb = id ? `<img src="https://img.youtube.com/vi/${id}/default.jpg" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML='📺'" alt="">` : '📺';
+    return `
+      <div class="recent-item" onclick="loadFromHistory('${escapeHtml(h.url)}')">
+        <div class="recent-thumb">${thumb}</div>
+        <div class="recent-info">
+          <div class="recent-title">${escapeHtml(h.title || 'YouTube Video')}</div>
+          <div class="recent-meta">${label} · Watched</div>
+        </div>
+        <div class="recent-progress-wrap">
+          <div class="recent-prog-bar"><div class="recent-prog-fill" style="width:100%"></div></div>
+          <div class="recent-prog-text">Watched</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function loadFromHistory(url) {
+  document.getElementById('yt-url').value = url;
+  showPage('focus');
+  setTimeout(loadVideo, 100);
+}
+
+function updateHomeStats() {
+  document.getElementById('home-sessions').textContent = state.sessions;
+  const h = Math.floor(state.minutes / 60);
+  document.getElementById('home-hours').textContent = h + 'h';
+  document.getElementById('home-streak').textContent = state.streak + '🔥';
+}
+
+// ═══════════════════════════════════════════
+//  QUOTES
+// ═══════════════════════════════════════════
+const quotes = [
+  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+  { text: "Education is the most powerful weapon you can use to change the world.", author: "Nelson Mandela" },
+  { text: "The beautiful thing about learning is that no one can take it away from you.", author: "B.B. King" },
+  { text: "An investment in knowledge pays the best interest.", author: "Benjamin Franklin" },
+  { text: "The more that you read, the more things you will know.", author: "Dr. Seuss" },
+  { text: "Stay focused, go after your dreams and keep moving toward your goals.", author: "LL Cool J" },
+  { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
+  { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+];
+
+let quoteIdx = 0;
+function getRandomQuote() { return quotes[Math.floor(Math.random() * quotes.length)]; }
+
+function rotateQuote() {
+  quoteIdx = (quoteIdx + 1) % quotes.length;
+  const q = quotes[quoteIdx];
+  const el = document.getElementById('rotating-quote');
+  const au = document.getElementById('quote-author');
+  if (el) { el.style.opacity = '0'; setTimeout(() => { el.textContent = `"${q.text}"`; el.style.opacity = '1'; au.textContent = `— ${q.author}`; }, 400); }
+}
+setInterval(rotateQuote, 8000);
+const q0 = quotes[0];
+const qEl = document.getElementById('rotating-quote');
+if (qEl) { qEl.textContent = `"${q0.text}"`; document.getElementById('quote-author').textContent = `— ${q0.author}`; }
+
+// ═══════════════════════════════════════════
+//  TOAST & MODAL
+// ═══════════════════════════════════════════
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function showComplete(emoji, title, msg) {
+  document.getElementById('complete-emoji').textContent = emoji;
+  document.getElementById('complete-title').textContent = title;
+  document.getElementById('complete-msg').textContent = msg;
+  document.getElementById('session-complete').classList.add('show');
+}
+
+function closeComplete() {
+  document.getElementById('session-complete').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+updateTimerUI();
+renderPlaylist();
+updateHomeStats();
+</script>
+</body>
+</html>
